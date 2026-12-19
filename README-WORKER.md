@@ -7,6 +7,7 @@ Cloudflare Worker API for the AI UNION panel.
 - `GET /api/health`: public, minimal health response.
 - `POST /api/auth/check`: verifies the owner bearer token.
 - `POST /api/agent/gemini`: sends a task to Gemini and returns its answer. Requires the owner bearer token and the `GEMINI_API_KEY` Worker secret.
+- `POST /api/agent/deepseek`: sends a task to DeepSeek Flash and returns its answer. Requires the owner bearer token and the `DEEPSEEK_API_KEY` Worker secret.
 - `POST /api/task`: reserved for the future multi-agent coordinator; not implemented yet.
 
 ## Protection included
@@ -16,8 +17,9 @@ Cloudflare Worker API for the AI UNION panel.
 - Tokens shorter than 32 characters are rejected.
 - Cloudflare rate-limit binding allows 20 requests per 60 seconds per Cloudflare location. This is an abuse-control layer, not a strict global spending cap.
 - Task text is limited to 8,000 characters and request bodies to 12 KB.
-- Gemini API key is stored only as a Cloudflare Worker secret named `GEMINI_API_KEY`; it is never sent to the browser.
-- Gemini requests use `gemini-3.8-flash` through Google's `generateContent` REST endpoint.
+- Provider API keys are stored only as Cloudflare Worker secrets; they are never sent to the browser.
+- Gemini uses Google's `generateContent` REST endpoint.
+- DeepSeek uses `POST https://api.deepseek.com/chat/completions`, model `deepseek-flash`, with thinking disabled for the normal technical-expert response.
 
 ## Configure Cloudflare secrets
 
@@ -25,18 +27,19 @@ In the Cloudflare dashboard, open the `ai-union-api` Worker and add these under 
 
 - `AI_UNION_ACCESS_TOKEN`: unique random owner key, at least 32 characters.
 - `GEMINI_API_KEY`: API key created in Google AI Studio.
+- `DEEPSEEK_API_KEY`: API key created in the DeepSeek Platform.
 
-Do not put either key in GitHub, source code, build variables, screenshots, or public messages.
+Do not put any key in GitHub, source code, build variables, screenshots, or public messages.
 
 For local development, copy `.dev.vars.example` to `.dev.vars` and fill values locally. Never commit `.dev.vars`.
 
 ## Important limitations
 
-Only Gemini is connected in this stage. DeepSeek, OpenAI, Claude, automatic multi-agent rounds, and global spending controls are not implemented yet. Before connecting more paid model APIs, add provider-specific spend controls, strict usage accounting, and monitoring.
+Gemini and DeepSeek are connected in this stage. OpenAI, Claude, automatic multi-agent rounds, and global spending controls are not implemented yet. Before connecting more paid model APIs, add provider-specific spend controls, strict usage accounting, and monitoring.
 
 ## Deploy
 
-The Worker is connected to the GitHub repository through Cloudflare. Merging changes to the production branch triggers deployment. For local development:
+The Worker is connected to the GitHub repository through Cloudflare. Changes to the production branch trigger deployment. For local development:
 
 ```sh
 npx wrangler dev
