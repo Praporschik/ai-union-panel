@@ -1,0 +1,7 @@
+# Copy this file to .dev.vars locally and replace placeholders.
+# Never commit real API keys or the .dev.vars file.
+
+OPENAI_API_KEY=
+GEMINI_API_KEY=
+DEEPSEEK_API_KEY=
+ANTHROPIC_API_KEY=
