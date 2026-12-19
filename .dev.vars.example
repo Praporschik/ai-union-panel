@@ -1,6 +1,7 @@
-# Copy this file to .dev.vars locally and replace placeholders.
-# Never commit real API keys or the .dev.vars file.
+# Local-only secrets. Never commit real values or the .dev.vars file.
+# The deployed Worker secrets must be set in the Cloudflare dashboard.
 
+AI_UNION_ACCESS_TOKEN=
 OPENAI_API_KEY=
 GEMINI_API_KEY=
 DEEPSEEK_API_KEY=
