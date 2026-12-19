@@ -120,6 +120,7 @@ export default {
               contents: [{ role: "user", parts: [{ text: prompt }] }],
               generationConfig: { temperature: 0.3, maxOutputTokens },
             }),
+            signal: AbortSignal.timeout(18000),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(`Gemini API error (${response.status}): ${data?.error?.message || "request rejected"}`);
@@ -138,6 +139,7 @@ export default {
               max_tokens: maxTokens,
               stream: false,
             }),
+            signal: AbortSignal.timeout(18000),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(`DeepSeek API error (${response.status}): ${data?.error?.message || "request rejected"}`);
@@ -214,11 +216,12 @@ export default {
               model: "gpt-6-luna",
               instructions: "Ты — координатор AI UNION. На основе задачи, двух независимых ответов и их взаимной критики подготовь один качественный итог на русском языке. Сопоставь доказательства, исправь явные ошибки, не скрывай реальные разногласия. Не выдумывай факты и источники. Структура: Итог; Что подтверждено; Разногласия и неопределённость; Практические следующие шаги. Будь ясным и не многословным.",
               input: coordinatorInput,
-              max_output_tokens: 1200,
+              max_output_tokens: 900,
             }),
+            signal: AbortSignal.timeout(22000),
           });
         } catch {
-          return json({ ok: false, error: "Не удалось связаться с OpenAI coordinator." }, 502, headers);
+          return json({ ok: false, error: "Не удалось получить ответ координатора OpenAI за отведённое время. Проверь баланс API и попробуй ещё раз." }, 502, headers);
         }
         const coordinatorData = await coordinatorResponse.json().catch(() => ({}));
         if (!coordinatorResponse.ok) {
