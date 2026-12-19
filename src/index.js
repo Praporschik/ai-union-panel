@@ -1,6 +1,7 @@
 const ALLOWED_ORIGINS = new Set(["https://praporschik.github.io"]);
 const MAX_TASK_LENGTH = 8000;
 const MAX_BODY_BYTES = 12000;
+const GEMINI_MODEL = "gemini-3.8-flash";
 
 function corsHeaders(origin) {
   const headers = new Headers({
@@ -40,6 +41,18 @@ function hasValidBearerToken(request, expectedToken) {
   return safeEqual(authorization.slice(7), expectedToken);
 }
 
+async function readJson(request) {
+  const contentLength = Number(request.headers.get("Content-Length") || 0);
+  if (contentLength > MAX_BODY_BYTES) {
+    return { error: json({ ok: false, error: "Request body is too large" }, 413) };
+  }
+  try {
+    return { body: await request.json() };
+  } catch {
+    return { error: json({ ok: false, error: "Request body must be valid JSON" }, 400) };
+  }
+}
+
 export default {
   async fetch(request, env) {
     const origin = request.headers.get("Origin") || "";
@@ -53,12 +66,16 @@ export default {
     if (!isAllowedOrigin(request)) return json({ ok: false, error: "Origin not allowed" }, 403, headers);
 
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, service: "AI UNION API", stage: "owner-auth-ready" }, 200, headers);
+      return json({ ok: true, service: "AI UNION API", stage: "gemini-ready" }, 200, headers);
     }
 
-    if ((url.pathname === "/api/auth/check" || url.pathname === "/api/task") && request.method === "POST") {
+    const protectedPaths = ["/api/auth/check", "/api/task", "/api/agent/gemini"];
+    if (protectedPaths.includes(url.pathname) && request.method === "POST") {
       if (!env.AI_UNION_ACCESS_TOKEN || env.AI_UNION_ACCESS_TOKEN.length < 32) {
         return json({ ok: false, error: "API access token is not configured" }, 503, headers);
+      }
+      if (!hasValidBearerToken(request, env.AI_UNION_ACCESS_TOKEN)) {
+        return json({ ok: false, error: "Unauthorized" }, 401, headers);
       }
       if (!env.API_RATE_LIMITER) {
         return json({ ok: false, error: "Rate limiter is not configured" }, 503, headers);
@@ -68,25 +85,14 @@ export default {
       if (!success) {
         return json({ ok: false, error: "Rate limit exceeded. Please wait before trying again." }, 429, headers);
       }
-      if (!hasValidBearerToken(request, env.AI_UNION_ACCESS_TOKEN)) {
-        return json({ ok: false, error: "Unauthorized" }, 401, headers);
-      }
 
       if (url.pathname === "/api/auth/check") {
         return json({ ok: true, authenticated: true, message: "Owner access verified" }, 200, headers);
       }
 
-      const contentLength = Number(request.headers.get("Content-Length") || 0);
-      if (contentLength > MAX_BODY_BYTES) {
-        return json({ ok: false, error: "Request body is too large" }, 413, headers);
-      }
-
-      let body;
-      try {
-        body = await request.json();
-      } catch {
-        return json({ ok: false, error: "Request body must be valid JSON" }, 400, headers);
-      }
+      const parsed = await readJson(request);
+      if (parsed.error) return json(await parsed.error.json(), parsed.error.status, headers);
+      const body = parsed.body;
       if (!body || typeof body.task !== "string" || !body.task.trim()) {
         return json({ ok: false, error: "A non-empty task field is required" }, 400, headers);
       }
@@ -94,7 +100,66 @@ export default {
         return json({ ok: false, error: "Task is too long" }, 413, headers);
       }
 
-      return json({ ok: false, error: "AI providers are not connected yet", stage: "owner-auth-ready" }, 503, headers);
+      if (url.pathname === "/api/task") {
+        return json({ ok: false, error: "Use the dedicated agent endpoint for now.", stage: "gemini-ready" }, 501, headers);
+      }
+
+      if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY.length < 20) {
+        return json({ ok: false, error: "Gemini API key is not configured in Worker secrets." }, 503, headers);
+      }
+
+      const prompt = [
+        "Ты — исследователь команды AI UNION.",
+        "Отвечай по-русски, если пользователь не попросил другой язык.",
+        "Отделяй проверяемые факты от предположений. Не выдумывай источники, цифры и ссылки.",
+        "Если данных недостаточно, прямо укажи неопределённость и что нужно проверить.",
+        "",
+        "ЗАДАНИЕ:",
+        body.task.trim(),
+      ].join("\n");
+
+      let upstream;
+      try {
+        upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY,
+          },
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text: prompt }] }],
+            generationConfig: { temperature: 0.3, maxOutputTokens: 1800 },
+          }),
+        });
+      } catch {
+        return json({ ok: false, error: "Could not reach Gemini. Try again later." }, 502, headers);
+      }
+
+      const result = await upstream.json().catch(() => ({}));
+      if (!upstream.ok) {
+        return json({
+          ok: false,
+          error: "Gemini rejected the request.",
+          providerStatus: upstream.status,
+          providerMessage: typeof result?.error?.message === "string" ? result.error.message.slice(0, 300) : "No provider details",
+        }, 502, headers);
+      }
+
+      const answer = result?.candidates?.[0]?.content?.parts
+        ?.map((part) => typeof part.text === "string" ? part.text : "")
+        .join("\n")
+        .trim();
+
+      if (!answer) {
+        return json({ ok: false, error: "Gemini returned an empty answer. Check whether the request was blocked." }, 502, headers);
+      }
+
+      return json({
+        ok: true,
+        agent: "gemini",
+        model: result.modelVersion || GEMINI_MODEL,
+        answer,
+      }, 200, headers);
     }
 
     return json({ ok: false, error: "Not found" }, 404, headers);
