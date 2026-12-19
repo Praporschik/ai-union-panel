@@ -1,0 +1,11 @@
+# Local secrets — never commit these files
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Wrangler local state
+.wrangler/
+
+# Node dependencies and local build output
+node_modules/
+dist/
