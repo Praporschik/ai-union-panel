@@ -8,7 +8,7 @@ Cloudflare Worker API for the AI UNION panel.
 - `POST /api/auth/check`: verifies the owner bearer token.
 - `POST /api/agent/gemini`: sends a task to Gemini and returns its answer. Requires the owner bearer token and the `GEMINI_API_KEY` Worker secret.
 - `POST /api/agent/deepseek`: sends a task to DeepSeek Flash and returns its answer. Requires the owner bearer token and the `DEEPSEEK_API_KEY` Worker secret.
-- `POST /api/task`: reserved for the future multi-agent coordinator; not implemented yet.
+- `POST /api/task`: runs Gemini and DeepSeek independently, performs one bounded mutual-critique round, then asks the OpenAI coordinator for the final synthesis.
 
 ## Protection included
 
@@ -27,7 +27,7 @@ In the Cloudflare dashboard, open the `ai-union-api` Worker and add these under 
 
 - `AI_UNION_ACCESS_TOKEN`: unique random owner key, at least 32 characters.
 - `GEMINI_API_KEY`: API key created in Google AI Studio.
-- `DEEPSEEK_API_KEY`: API key created in the DeepSeek Platform.
+- `DEEPSEEK_API_KEY`: API key created in the DeepSeek Platform.\n- `OPENAI_API_KEY`: OpenAI project API key used only by the server-side coordinator (model `gpt-6-luna`).
 
 Do not put any key in GitHub, source code, build variables, screenshots, or public messages.
 
@@ -35,7 +35,7 @@ For local development, copy `.dev.vars.example` to `.dev.vars` and fill values l
 
 ## Important limitations
 
-Gemini and DeepSeek are connected in this stage. OpenAI, Claude, automatic multi-agent rounds, and global spending controls are not implemented yet. Before connecting more paid model APIs, add provider-specific spend controls, strict usage accounting, and monitoring.
+The first bounded multi-agent workflow is implemented: Gemini and DeepSeek answer independently, exchange one critique each, and OpenAI produces the final synthesis. This currently uses up to five provider calls per task when both experts succeed. The Cloudflare rate limiter is not a strict global spending cap; provider billing remains separate. Claude, persistent chat history, and strict global spending controls are not implemented yet.
 
 ## Deploy
 
