@@ -2,5 +2,5 @@ name = "ai-union-api"
 main = "src/index.js"
 compatibility_date = "2026-12-19"
 
-[ observability ]
+[observability]
 enabled = true
