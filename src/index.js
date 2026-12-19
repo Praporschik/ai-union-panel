@@ -107,10 +107,6 @@ export default {
         if (!env.DEEPSEEK_API_KEY || env.DEEPSEEK_API_KEY.length < 20) {
           return json({ ok: false, error: "DeepSeek API key is not configured in Worker secrets." }, 503, headers);
         }
-        if (!env.OPENAI_API_KEY || env.OPENAI_API_KEY.length < 20) {
-          return json({ ok: false, error: "OpenAI API key is not configured in Worker secrets. Add OPENAI_API_KEY to Cloudflare Worker Production secrets." }, 503, headers);
-        }
-
         const task = body.task.trim();
         const callGemini = async (prompt, maxOutputTokens = 900) => {
           const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
@@ -167,6 +163,13 @@ export default {
         const deepseekAnswer = initial[1].status === "fulfilled" ? initial[1].value : "";
         if (!geminiAnswer && !deepseekAnswer) {
           return json({ ok: false, error: "Оба эксперта временно не смогли ответить.", details: [initial[0].reason?.message, initial[1].reason?.message].filter(Boolean) }, 502, headers);
+        }
+
+        if (!geminiAnswer || !deepseekAnswer) {
+          const selected = geminiAnswer || deepseekAnswer;
+          const source = geminiAnswer ? "Gemini" : "DeepSeek";
+          if (!selected) return json({ ok: false, error: "Оба эксперта временно не смогли ответить.", details: ["Gemini: " + (initial[0].reason?.message || "ответ не получен"), "DeepSeek: " + (initial[1].reason?.message || "ответ не получен")] }, 502, headers);
+          return json({ ok: true, coordinator: "single-expert-fallback", answer: selected + "\n\n[AI UNION: пока доступен только " + source + ". Платный координатор OpenAI не вызывался.]", rounds: 0, agents: { gemini: { answer: geminiAnswer, available: Boolean(geminiAnswer), error: initial[0].reason?.message || null }, deepseek: { answer: deepseekAnswer, available: Boolean(deepseekAnswer), error: initial[1].reason?.message || null } } }, 200, headers);
         }
 
         const critiqueTasks = [];
