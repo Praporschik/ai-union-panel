@@ -16,6 +16,7 @@ button,.linkbtn{border:0;border-radius:12px;padding:12px 14px;font-weight:650;fo
 .primary{background:#77a9ff;color:#081426;width:100%;margin-top:10px}.secondary{background:#263a58;color:var(--text);flex:1}.outline{background:transparent;color:var(--accent);border:1px solid var(--line);flex:1}
 .note{font-size:12px;color:var(--muted);line-height:1.5}.fieldlabel{display:block;font-size:13px;color:var(--muted);margin:12px 0 7px}.output{min-height:82px;margin-top:9px}.output textarea{min-height:90px}.actions{display:flex;gap:8px;margin-top:8px}.status{font-size:12px;color:var(--green);min-height:18px;margin-top:8px}
 footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
+.api-state{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}.api-state.ok{color:var(--green)}.api-state.bad{color:#ff9b9b}.api-actions{display:flex;gap:8px;margin-top:10px}.api-actions button{flex:1}.api-help{margin-top:8px}
 @media(max-width:390px){.agents{grid-template-columns:1fr}.agent{text-align:left}.agent small{display:inline;margin-left:8px}}
 </style>
 </head>
@@ -26,6 +27,19 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
     <div><h1>AI UNION</h1><div class="sub">Твой командный центр ИИ</div></div>
     <div class="tag">● Ручной режим</div>
   </header>
+
+  <section class="card">
+    <h2>Доступ владельца</h2>
+    <p class="note">Секретный ключ вводится только здесь, остаётся в памяти открытой страницы и не сохраняется. Не отправляй его в чат и никому не показывай.</p>
+    <label class="fieldlabel" for="ownerTokenInput">Секретный ключ AI UNION</label>
+    <input id="ownerTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставь секретный ключ из Cloudflare">
+    <div class="api-actions">
+      <button class="primary" style="margin-top:0" onclick="verifyOwnerAccess()">Проверить доступ</button>
+      <button class="secondary" onclick="clearOwnerAccess()">Очистить</button>
+    </div>
+    <div id="ownerAccessStatus" class="api-state" aria-live="polite">Доступ ещё не проверен.</div>
+    <p class="note api-help">Ключ не записывается в GitHub, не сохраняется в браузере и очищается при перезагрузке страницы или закрытии вкладки.</p>
+  </section>
 
   <section class="card">
     <h2>Команда</h2>
@@ -79,6 +93,45 @@ footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
   <footer>AI UNION · Первая версия · Данные остаются в этой странице и не отправляются на сервер.</footer>
 </main>
 <script>
+const AI_UNION_API = "https://ai-union-api.komilov1963rus.workers.dev";
+let ownerAccessToken = "";
+
+async function verifyOwnerAccess(){
+  const input=document.getElementById("ownerTokenInput");
+  const status=document.getElementById("ownerAccessStatus");
+  const token=input.value.trim();
+  if(!token){status.className="api-state bad";status.textContent="Сначала вставь секретный ключ.";return;}
+  status.className="api-state";status.textContent="Проверяю защищённое соединение…";
+  try{
+    const response=await fetch(AI_UNION_API+"/api/auth/check",{
+      method:"POST",
+      headers:{"Authorization":"Bearer "+token}
+    });
+    const data=await response.json().catch(()=>({}));
+    if(response.ok&&data.authenticated===true){
+      ownerAccessToken=token;
+      status.className="api-state ok";
+      status.textContent="Доступ владельца подтверждён. Ключ находится только в памяти этой страницы.";
+    }else{
+      ownerAccessToken="";
+      status.className="api-state bad";
+      status.textContent=response.status===401?"Ключ не подошёл. Проверь его в Cloudflare.":(data.error||"Не удалось подтвердить доступ.");
+    }
+  }catch(error){
+    ownerAccessToken="";
+    status.className="api-state bad";
+    status.textContent="Не удалось связаться с сервером. Проверь интернет и попробуй ещё раз.";
+  }
+}
+function clearOwnerAccess(){
+  ownerAccessToken="";
+  document.getElementById("ownerTokenInput").value="";
+  const status=document.getElementById("ownerAccessStatus");
+  status.className="api-state";
+  status.textContent="Ключ очищен. Доступ не активен.";
+}
+window.addEventListener("pagehide",()=>{ownerAccessToken="";});
+
 function makePrompts(){
  const task=document.getElementById('task').value.trim();
  if(!task){document.getElementById('status').textContent='Сначала напиши задание.';return;}
