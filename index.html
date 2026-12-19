@@ -135,7 +135,7 @@ async function runTeamTask(){
  try{
   const response=await fetch(AI_UNION_API+"/api/task",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken},body:JSON.stringify({task})});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.ok!==true)throw new Error((data.error||"Не удалось завершить обсуждение")+(data.providerStatus?" (код "+data.providerStatus+")":"")+(data.providerMessage?": "+data.providerMessage:""));
+  if(!response.ok||data.ok!==true){const extra=Array.isArray(data.details)&&data.details.length?"\\n"+data.details.join("\\n"): "";throw new Error((data.error||"Не удалось завершить обсуждение")+(data.providerStatus?" (код "+data.providerStatus+")":"")+(data.providerMessage?": "+data.providerMessage:"")+extra);}
   pending.textContent="AI UNION · итог координатора";
   addAgentAnswer(resultArea,"ChatGPT · координатор",data.answer||"Координатор не вернул итог.");
   const details=document.createElement("details");details.style.marginTop="14px";
