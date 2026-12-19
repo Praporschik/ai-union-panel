@@ -3,133 +3,144 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#101827">
-<title>AI UNION — командный центр</title>
+<meta name="theme-color" content="#ffffff">
+<title>AI UNION</title>
 <style>
-:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a53;--text:#eef4ff;--muted:#9fb0c8;--accent:#77a9ff;--green:#62d6a5}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2d,#0b1220 48%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-main{max-width:760px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin:6px 0 20px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#477fe0,#7d5de4);display:grid;place-items:center;font-size:23px;font-weight:800}.sub{color:var(--muted);font-size:13px;margin-top:3px}.tag{margin-left:auto;border:1px solid #315b51;color:var(--green);border-radius:20px;padding:6px 10px;font-size:12px}
-h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 12px}.card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 10px 30px #0002}
-textarea,input{width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);border-radius:12px;padding:13px;font:inherit;outline:none}textarea{min-height:120px;resize:vertical}textarea:focus,input:focus{border-color:var(--accent)}
-.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.agent{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}.agent b{display:block;font-size:14px}.agent small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:5px}
-button,.linkbtn{border:0;border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:7px}
-.primary{background:#77a9ff;color:#081426;width:100%;margin-top:10px}.secondary{background:#263a58;color:var(--text);flex:1}.outline{background:transparent;color:var(--accent);border:1px solid var(--line);flex:1}
-.note{font-size:12px;color:var(--muted);line-height:1.5}.fieldlabel{display:block;font-size:13px;color:var(--muted);margin:12px 0 7px}.output{min-height:82px;margin-top:9px}.output textarea{min-height:90px}.actions{display:flex;gap:8px;margin-top:8px}.status{font-size:12px;color:var(--green);min-height:18px;margin-top:8px}
-footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
-.api-state{font-size:12px;color:var(--muted);margin-top:9px;min-height:18px}.api-state.ok{color:var(--green)}.api-state.bad{color:#ff9b9b}.api-actions{display:flex;gap:8px;margin-top:10px}.api-actions button{flex:1}.api-help{margin-top:8px}
-button:disabled{opacity:.55;cursor:wait}
-@media(max-width:390px){.agents{grid-template-columns:1fr}.agent{text-align:left}.agent small{display:inline;margin-left:8px}}
+:root{color-scheme:light;--bg:#fff;--text:#202123;--muted:#6b6b6b;--line:#e5e5e5;--soft:#f4f4f4;--accent:#2563eb;--green:#16865d}
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:var(--bg);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+button,textarea,input{font:inherit}button{cursor:pointer}
+.app{height:100%;max-width:900px;margin:auto;display:flex;flex-direction:column;position:relative;background:#fff}
+.topbar{height:64px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:env(safe-area-inset-top) 16px 0;min-height:64px;background:#fff}
+.iconbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;background:#fff;color:#222;display:grid;place-items:center;font-size:23px}
+.brand{font-size:17px;font-weight:650;letter-spacing:.1px}
+.topright{display:flex;gap:10px}
+main{flex:1;overflow:auto;padding:16px 18px 150px;scroll-behavior:smooth}
+.welcome{min-height:calc(100% - 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px 4px 30px}
+.mark{width:54px;height:54px;border-radius:18px;background:#111;color:#fff;display:grid;place-items:center;font-size:27px;font-weight:750;margin-bottom:18px}
+.welcome h1{font-size:27px;margin:0 0 9px;font-weight:650}.welcome p{color:var(--muted);margin:0;font-size:15px}
+.suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:28px;max-width:520px}
+.suggestion{border:1px solid var(--line);border-radius:20px;padding:10px 14px;background:#fff;color:#444;font-size:14px}
+.message{max-width:760px;margin:0 auto 22px;display:flex;flex-direction:column;gap:10px}
+.userbubble{align-self:flex-end;background:#f4f4f4;border-radius:22px;padding:13px 17px;max-width:88%;white-space:pre-wrap;line-height:1.5}
+.teamlabel{font-size:13px;color:var(--muted);font-weight:600;margin:8px 0 0}
+.answer{border-bottom:1px solid var(--line);padding:4px 0 18px;white-space:pre-wrap;line-height:1.6;overflow-wrap:anywhere}
+.answerhead{font-size:14px;font-weight:650;margin-bottom:7px;display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;background:var(--green);border-radius:50%;display:inline-block}
+.error{color:#a33}
+.composer-wrap{position:absolute;bottom:0;left:0;right:0;padding:14px 14px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(255,255,255,0),#fff 22%)}
+.composer{max-width:760px;margin:auto;border:1px solid #dedede;border-radius:28px;min-height:58px;display:flex;align-items:flex-end;gap:8px;padding:7px 9px;background:#fff;box-shadow:0 2px 8px #0000000a}
+.plus{border:0;background:transparent;color:#333;width:38px;height:42px;border-radius:50%;font-size:29px;font-weight:300;flex:none}
+#task{border:0;outline:0;resize:none;flex:1;min-width:0;max-height:150px;min-height:42px;padding:10px 2px;background:transparent;color:#202123;line-height:1.35}
+#task::placeholder{color:#8e8e8e}
+.send{width:42px;height:42px;border:0;border-radius:50%;background:#111;color:white;display:grid;place-items:center;flex:none}
+.send:disabled{opacity:.45}
+.caption{text-align:center;color:#888;font-size:11px;margin:8px 0 0}
+.settings{display:none;position:absolute;z-index:5;top:66px;left:12px;right:12px;max-width:500px;background:white;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 40px #0002;padding:17px}
+.settings.open{display:block}
+.settings h2{font-size:17px;margin:0 0 8px}
+.settings p{font-size:12px;color:var(--muted);line-height:1.45}
+.settings label{display:block;font-size:13px;margin:12px 0 6px}
+.settings input{width:100%;border:1px solid var(--line);border-radius:10px;padding:12px}
+.settingactions{display:flex;gap:8px;margin-top:10px}
+.settingactions button{border:1px solid var(--line);border-radius:12px;padding:10px 13px;background:#f6f6f6;flex:1}
+#ownerAccessStatus{font-size:12px;margin-top:9px;color:var(--muted)}
+@media(min-width:700px){main{padding-left:28px;padding-right:28px}.composer-wrap{padding-left:24px;padding-right:24px}}
 </style>
 </head>
 <body>
-<main>
-  <header class="top">
-    <div class="logo">U</div>
-    <div><h1>AI UNION</h1><div class="sub">Твой командный центр ИИ</div></div>
-    <div class="tag">● Один запрос · 2 эксперта</div>
-  </header>
-
-  <details class="card">
-    <summary style="font-weight:700;cursor:pointer">Настройки доступа владельца</summary>
-    <p class="note">Секретный ключ вводится только здесь, остаётся в памяти открытой страницы и не сохраняется. Не отправляй его в чат и никому не показывай.</p>
-    <label class="fieldlabel" for="ownerTokenInput">Секретный ключ AI UNION</label>
-    <input id="ownerTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставь секретный ключ из Cloudflare">
-    <div class="api-actions">
-      <button class="primary" style="margin-top:0" onclick="verifyOwnerAccess()">Проверить доступ</button>
-      <button class="secondary" onclick="clearOwnerAccess()">Очистить</button>
+<div class="app">
+<header class="topbar">
+  <button class="iconbtn" aria-label="Настройки" onclick="toggleSettings()">☰</button>
+  <div class="brand">AI UNION</div>
+  <div class="topright"><button class="iconbtn" aria-label="Новый чат" onclick="newChat()">↻</button></div>
+</header>
+<section class="settings" id="settingsPanel">
+  <h2>Настройки доступа</h2>
+  <p>Секретный ключ хранится только в памяти этой страницы. Не отправляй его в чат и никому не показывай.</p>
+  <label for="ownerTokenInput">Секретный ключ AI UNION</label>
+  <input id="ownerTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставь ключ из Cloudflare">
+  <div class="settingactions">
+    <button onclick="verifyOwnerAccess()">Проверить доступ</button>
+    <button onclick="clearOwnerAccess()">Очистить</button>
+  </div>
+  <div id="ownerAccessStatus">Доступ ещё не проверен.</div>
+</section>
+<main id="chat">
+  <div class="welcome" id="welcome">
+    <div class="mark">U</div>
+    <h1>Чем займёмся?</h1>
+    <p>Один запрос — несколько ИИ-экспертов.</p>
+    <div class="suggestions">
+      <button class="suggestion" onclick="useSuggestion('Помоги разобраться в сложной задаче')">✦ Разобраться в задаче</button>
+      <button class="suggestion" onclick="useSuggestion('Сравни несколько вариантов и порекомендуй лучший')">⇄ Сравнить варианты</button>
+      <button class="suggestion" onclick="useSuggestion('Проверь мою идею, найди слабые места и риски')">⌕ Проверить идею</button>
     </div>
-    <div id="ownerAccessStatus" class="api-state" aria-live="polite">Доступ ещё не проверен.</div>
-    <p class="note api-help">Ключ не записывается в GitHub, не сохраняется в браузере и очищается при перезагрузке страницы или закрытии вкладки.</p>
-  </details>
-
-  <section class="card">
-    <h2>Команда AI UNION</h2>
-    <div class="agents">
-      <div class="agent"><b><span class="dot"></span>Gemini</b><small>Исследователь</small></div>
-      <div class="agent"><span class="dot"></span><b>DeepSeek</b><small>Технический эксперт</small></div>
-      <div class="agent"><b>ChatGPT</b><small>Координатор · следующий этап</small></div>
-    </div>
-    <p class="note">Один запрос отправляется подключённым экспертам. Автоматический координатор и обсуждение — следующий этап.</p>
-  </section>
-
-  <section class="card">
-    <h2>Что будем решать?</h2>
-    <label class="fieldlabel" for="task">Напиши вопрос или задачу</label>
-    <textarea id="task" style="min-height:150px" placeholder="Например: помоги выбрать оптимальное утепление дома для зимы в Красноярске…"></textarea>
-    <button id="runTeamButton" class="primary" onclick="runTeamTask()">↑ Отправить запрос команде</button>
-    <div id="status" class="status" aria-live="polite"></div>
-  </section>
-
-  <section class="card">
-    <h2>Ответы команды</h2>
-    <div class="output"><b>Gemini · исследователь</b><textarea id="ganswer" placeholder="Ответ Gemini появится здесь…" readonly></textarea></div>
-    <div class="output"><b>DeepSeek · технический эксперт</b><textarea id="danswer" placeholder="Ответ DeepSeek появится здесь…" readonly></textarea></div>
-    <p class="note">Если один эксперт временно недоступен, ответ другого всё равно будет показан.</p>
-  </section>
-
-<footer>AI UNION · Один запрос — команда экспертов · Защищённое соединение через Cloudflare.</footer>
+  </div>
 </main>
+<div class="composer-wrap">
+  <div class="composer">
+    <button class="plus" aria-label="Настройки и доступ" onclick="toggleSettings()">＋</button>
+    <textarea id="task" rows="1" placeholder="Спросить AI UNION" aria-label="Сообщение"></textarea>
+    <button class="send" id="sendButton" aria-label="Отправить" onclick="runTeamTask()">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+    </button>
+  </div>
+  <div class="caption">Ответы формируются Gemini и DeepSeek. Проверяй важную информацию.</div>
+</div>
+</div>
 <script>
-const AI_UNION_API = "https://ai-union-api.komilov1963rus.workers.dev";
-let ownerAccessToken = "";
-
+const AI_UNION_API="https://ai-union-api.komilov1963rus.workers.dev";
+let ownerAccessToken="";
+let busy=false;
+const taskInput=document.getElementById("task");
+taskInput.addEventListener("input",()=>{taskInput.style.height="42px";taskInput.style.height=Math.min(taskInput.scrollHeight,150)+"px";});
+taskInput.addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey){event.preventDefault();runTeamTask();}});
+function toggleSettings(){document.getElementById("settingsPanel").classList.toggle("open");}
+function useSuggestion(value){taskInput.value=value;taskInput.focus();taskInput.dispatchEvent(new Event("input"));}
 async function verifyOwnerAccess(){
-  const input=document.getElementById("ownerTokenInput");
-  const status=document.getElementById("ownerAccessStatus");
-  const token=input.value.trim();
-  input.value="";
-  if(!token){status.className="api-state bad";status.textContent="Сначала вставь секретный ключ.";return;}
-  status.className="api-state";status.textContent="Проверяю защищённое соединение…";
-  try{
-    const response=await fetch(AI_UNION_API+"/api/auth/check",{method:"POST",headers:{"Authorization":"Bearer "+token}});
-    const data=await response.json().catch(()=>({}));
-    if(response.ok&&data.authenticated===true){
-      ownerAccessToken=token;status.className="api-state ok";
-      status.textContent="Доступ владельца подтверждён. Ключ находится только в памяти этой страницы.";
-    }else{
-      ownerAccessToken="";status.className="api-state bad";
-      status.textContent=response.status===401?"Ключ не подошёл. Проверь его в Cloudflare.":(data.error||"Не удалось подтвердить доступ.");
-    }
-  }catch(error){ownerAccessToken="";status.className="api-state bad";status.textContent="Не удалось связаться с сервером. Проверь интернет и попробуй ещё раз.";}
+ const input=document.getElementById("ownerTokenInput"),status=document.getElementById("ownerAccessStatus"),token=input.value.trim();input.value="";
+ if(!token){status.textContent="Сначала вставь секретный ключ.";return;}
+ status.textContent="Проверяю доступ…";
+ try{
+  const response=await fetch(AI_UNION_API+"/api/auth/check",{method:"POST",headers:{"Authorization":"Bearer "+token}});
+  const data=await response.json().catch(()=>({}));
+  if(response.ok&&data.authenticated===true){ownerAccessToken=token;status.textContent="Доступ подтверждён.";}
+  else{ownerAccessToken="";status.textContent=response.status===401?"Ключ не подошёл. Проверь его в Cloudflare.":(data.error||"Не удалось подтвердить доступ.");}
+ }catch(error){ownerAccessToken="";status.textContent="Не удалось связаться с сервером.";}
 }
-function clearOwnerAccess(){
-  ownerAccessToken="";document.getElementById("ownerTokenInput").value="";
-  const status=document.getElementById("ownerAccessStatus");status.className="api-state";status.textContent="Ключ очищен. Доступ не активен.";
-}
+function clearOwnerAccess(){ownerAccessToken="";document.getElementById("ownerTokenInput").value="";document.getElementById("ownerAccessStatus").textContent="Ключ очищен.";}
 window.addEventListener("pagehide",()=>{ownerAccessToken="";document.getElementById("ownerTokenInput").value="";});
-
+function addUserMessage(text){
+ const chat=document.getElementById("chat"),welcome=document.getElementById("welcome");if(welcome)welcome.remove();
+ const wrap=document.createElement("div");wrap.className="message";
+ const bubble=document.createElement("div");bubble.className="userbubble";bubble.textContent=text;wrap.appendChild(bubble);chat.appendChild(wrap);chat.scrollTop=chat.scrollHeight;return wrap;
+}
+function addAgentAnswer(container,name,text,isError=false){
+ const block=document.createElement("div");block.className="answer";
+ const head=document.createElement("div");head.className="answerhead";
+ const dot=document.createElement("span");dot.className="dot";head.appendChild(dot);
+ const label=document.createElement("span");label.textContent=name;head.appendChild(label);
+ const body=document.createElement("div");if(isError)body.className="error";body.textContent=text;
+ block.appendChild(head);block.appendChild(body);container.appendChild(block);
+}
 async function runTeamTask(){
- const task=document.getElementById("task").value.trim();
- const status=document.getElementById("status");
- const button=document.getElementById("runTeamButton");
- if(!ownerAccessToken){status.textContent="Открой «Настройки доступа владельца» и подтверди доступ.";return;}
- if(!task){status.textContent="Напиши вопрос или задачу.";return;}
- button.disabled=true;button.textContent="Команда работает…";
- status.textContent="Передаю один запрос подключённым экспертам…";
- document.getElementById("ganswer").value="";
- document.getElementById("danswer").value="";
+ if(busy)return;
+ const task=taskInput.value.trim();if(!task)return;
+ if(!ownerAccessToken){toggleSettings();document.getElementById("ownerAccessStatus").textContent="Сначала подтверди доступ владельца.";return;}
+ busy=true;const button=document.getElementById("sendButton");button.disabled=true;
+ taskInput.value="";taskInput.style.height="42px";
+ const message=addUserMessage(task);
+ const pending=document.createElement("div");pending.className="teamlabel";pending.textContent="AI UNION · эксперты анализируют запрос…";message.appendChild(pending);
+ const resultArea=document.createElement("div");resultArea.style.marginTop="5px";message.appendChild(resultArea);
  const headers={"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken};
- const callAgent=async(path)=>{
-   const response=await fetch(AI_UNION_API+path,{method:"POST",headers,body:JSON.stringify({task})});
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok||data.ok!==true) throw new Error((data.error||"Не удалось получить ответ")+(data.providerStatus?" (код "+data.providerStatus+")":""));
-   return data;
- };
+ const callAgent=async(path)=>{const response=await fetch(AI_UNION_API+path,{method:"POST",headers,body:JSON.stringify({task})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw new Error((data.error||"Не удалось получить ответ")+(data.providerStatus?" (код "+data.providerStatus+")":""));return data;};
  const results=await Promise.allSettled([callAgent("/api/agent/gemini"),callAgent("/api/agent/deepseek")]);
- const labels=["Gemini","DeepSeek"], ids=["ganswer","danswer"], summary=[];
- results.forEach((result,index)=>{
-   if(result.status==="fulfilled"){document.getElementById(ids[index]).value=result.value.answer||"";summary.push(labels[index]+": ответ получен");}
-   else{document.getElementById(ids[index]).value="Не удалось получить ответ: "+result.reason.message;summary.push(labels[index]+": "+result.reason.message);}
- });
- status.textContent=summary.join(" · ");
- button.disabled=false;button.textContent="↑ Отправить запрос команде";
+ pending.textContent="AI UNION · результаты";
+ results.forEach((result,index)=>{const name=index===0?"Gemini · исследователь":"DeepSeek · технический эксперт";if(result.status==="fulfilled")addAgentAnswer(resultArea,name,result.value.answer||"Пустой ответ");else addAgentAnswer(resultArea,name,result.reason.message,true);});
+ document.getElementById("chat").scrollTop=document.getElementById("chat").scrollHeight;
+ busy=false;button.disabled=false;
 }
-
-async function copyField(id){
- const el=document.getElementById(id);
- try{await navigator.clipboard.writeText(el.value);document.getElementById('status').textContent='Скопировано.';}
- catch(e){el.select();document.execCommand('copy');document.getElementById('status').textContent='Если текст не скопировался, выдели его и выбери «Копировать».';}
-}
+function newChat(){if(busy)return;document.getElementById("chat").innerHTML='<div class="welcome" id="welcome"><div class="mark">U</div><h1>Чем займёмся?</h1><p>Один запрос — несколько ИИ-экспертов.</p><div class="suggestions"><button class="suggestion" onclick="useSuggestion(\'Помоги разобраться в сложной задаче\')">✦ Разобраться в задаче</button><button class="suggestion" onclick="useSuggestion(\'Сравни несколько вариантов и порекомендуй лучший\')">⇄ Сравнить варианты</button><button class="suggestion" onclick="useSuggestion(\'Проверь мою идею, найди слабые места и риски\')">⌕ Проверить идею</button></div></div>';taskInput.value="";taskInput.style.height="42px";document.getElementById("settingsPanel").classList.remove("open");}
 </script>
 </body>
 </html>
