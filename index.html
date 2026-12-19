@@ -100,6 +100,7 @@ async function verifyOwnerAccess(){
   const input=document.getElementById("ownerTokenInput");
   const status=document.getElementById("ownerAccessStatus");
   const token=input.value.trim();
+  input.value="";
   if(!token){status.className="api-state bad";status.textContent="Сначала вставь секретный ключ.";return;}
   status.className="api-state";status.textContent="Проверяю защищённое соединение…";
   try{
@@ -130,7 +131,7 @@ function clearOwnerAccess(){
   status.className="api-state";
   status.textContent="Ключ очищен. Доступ не активен.";
 }
-window.addEventListener("pagehide",()=>{ownerAccessToken="";});
+window.addEventListener("pagehide",()=>{ownerAccessToken="";document.getElementById("ownerTokenInput").value="";});
 
 function makePrompts(){
  const task=document.getElementById('task').value.trim();
