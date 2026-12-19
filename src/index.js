@@ -69,7 +69,7 @@ export default {
       return json({ ok: true, service: "AI UNION API", stage: "gemini-ready" }, 200, headers);
     }
 
-    const protectedPaths = ["/api/auth/check", "/api/task", "/api/agent/gemini"];
+    const protectedPaths = ["/api/auth/check", "/api/task", "/api/agent/gemini", "/api/agent/deepseek"];
     if (protectedPaths.includes(url.pathname) && request.method === "POST") {
       if (!env.AI_UNION_ACCESS_TOKEN || env.AI_UNION_ACCESS_TOKEN.length < 32) {
         return json({ ok: false, error: "API access token is not configured" }, 503, headers);
@@ -102,6 +102,60 @@ export default {
 
       if (url.pathname === "/api/task") {
         return json({ ok: false, error: "Use the dedicated agent endpoint for now.", stage: "gemini-ready" }, 501, headers);
+      }
+
+      if (url.pathname === "/api/agent/deepseek") {
+        if (!env.DEEPSEEK_API_KEY || env.DEEPSEEK_API_KEY.length < 20) {
+          return json({ ok: false, error: "DeepSeek API key is not configured in Worker secrets." }, 503, headers);
+        }
+
+        let upstream;
+        try {
+          upstream = await fetch("https://api.deepseek.com/chat/completions", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": `Bearer ${env.DEEPSEEK_API_KEY}`,
+            },
+            body: JSON.stringify({
+              model: "deepseek-flash",
+              messages: [
+                {
+                  role: "system",
+                  content: "Ты — технический эксперт команды AI UNION. Отвечай по-русски. Проверяй логику и техническую реализуемость. Отделяй факты от предположений, указывай риски и неопределённость. Отвечай ясно и по существу.",
+                },
+                { role: "user", content: body.task.trim() },
+              ],
+              thinking: { type: "disabled" },
+              max_tokens: 1200,
+              stream: false,
+            }),
+          });
+        } catch {
+          return json({ ok: false, error: "Could not reach DeepSeek. Try again later." }, 502, headers);
+        }
+
+        const result = await upstream.json().catch(() => ({}));
+        if (!upstream.ok) {
+          return json({
+            ok: false,
+            error: "DeepSeek rejected the request.",
+            providerStatus: upstream.status,
+            providerMessage: typeof result?.error?.message === "string" ? result.error.message.slice(0, 300) : "No provider details",
+          }, 502, headers);
+        }
+
+        const answer = result?.choices?.[0]?.message?.content;
+        if (typeof answer !== "string" || !answer.trim()) {
+          return json({ ok: false, error: "DeepSeek returned an empty answer." }, 502, headers);
+        }
+
+        return json({
+          ok: true,
+          agent: "deepseek",
+          model: result.model || "deepseek-flash",
+          answer: answer.trim(),
+        }, 200, headers);
       }
 
       if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY.length < 20) {
