@@ -101,7 +101,153 @@ export default {
       }
 
       if (url.pathname === "/api/task") {
-        return json({ ok: false, error: "Use the dedicated agent endpoint for now.", stage: "gemini-ready" }, 501, headers);
+        if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY.length < 20) {
+          return json({ ok: false, error: "Gemini API key is not configured in Worker secrets." }, 503, headers);
+        }
+        if (!env.DEEPSEEK_API_KEY || env.DEEPSEEK_API_KEY.length < 20) {
+          return json({ ok: false, error: "DeepSeek API key is not configured in Worker secrets." }, 503, headers);
+        }
+        if (!env.OPENAI_API_KEY || env.OPENAI_API_KEY.length < 20) {
+          return json({ ok: false, error: "OpenAI API key is not configured in Worker secrets. Add OPENAI_API_KEY to Cloudflare Worker Production secrets." }, 503, headers);
+        }
+
+        const task = body.task.trim();
+        const callGemini = async (prompt, maxOutputTokens = 900) => {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: prompt }] }],
+              generationConfig: { temperature: 0.3, maxOutputTokens },
+            }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(`Gemini API error (${response.status}): ${data?.error?.message || "request rejected"}`);
+          const answer = data?.candidates?.[0]?.content?.parts?.map((part) => typeof part.text === "string" ? part.text : "").join("\\n").trim();
+          if (!answer) throw new Error("Gemini returned an empty answer");
+          return answer;
+        };
+        const callDeepSeek = async (messages, maxTokens = 900) => {
+          const response = await fetch("https://api.deepseek.com/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${env.DEEPSEEK_API_KEY}` },
+            body: JSON.stringify({
+              model: "deepseek-flash",
+              messages,
+              thinking: { type: "disabled" },
+              max_tokens: maxTokens,
+              stream: false,
+            }),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) throw new Error(`DeepSeek API error (${response.status}): ${data?.error?.message || "request rejected"}`);
+          const answer = data?.choices?.[0]?.message?.content;
+          if (typeof answer !== "string" || !answer.trim()) throw new Error("DeepSeek returned an empty answer");
+          return answer.trim();
+        };
+        const geminiInitialPrompt = [
+          "Ты — независимый исследователь AI UNION. Отвечай по-русски.",
+          "Дай самостоятельный, полезный ответ. Отделяй факты от предположений, отмечай риски и неопределённость. Не выдумывай источники.",
+          "",
+          "ЗАДАЧА:",
+          task,
+        ].join("\\n");
+        const deepseekInitialMessages = [
+          { role: "system", content: "Ты — независимый технический эксперт AI UNION. Отвечай по-русски. Проверяй логику, практическую реализуемость, риски и неопределённость. Не выдумывай факты." },
+          { role: "user", content: task },
+        ];
+
+        const initial = await Promise.allSettled([
+          callGemini(geminiInitialPrompt, 900),
+          callDeepSeek(deepseekInitialMessages, 900),
+        ]);
+        const geminiAnswer = initial[0].status === "fulfilled" ? initial[0].value : "";
+        const deepseekAnswer = initial[1].status === "fulfilled" ? initial[1].value : "";
+        if (!geminiAnswer && !deepseekAnswer) {
+          return json({ ok: false, error: "Оба эксперта временно не смогли ответить.", details: [initial[0].reason?.message, initial[1].reason?.message].filter(Boolean) }, 502, headers);
+        }
+
+        const critiqueTasks = [];
+        if (geminiAnswer && deepseekAnswer) {
+          critiqueTasks.push(
+            callGemini([
+              "Ты участвуешь в ограниченном раунде взаимной проверки AI UNION.",
+              "Проверь ответ DeepSeek относительно исходной задачи. Найди конкретные ошибки, слабые места, неподтверждённые утверждения и то, что стоит сохранить.",
+              "Не переписывай весь ответ. Дай краткую предметную критику до 350 слов. Если существенных ошибок нет — прямо скажи.",
+              "",
+              "ИСХОДНАЯ ЗАДАЧА:", task,
+              "ТВОЙ ПЕРВЫЙ ОТВЕТ:", geminiAnswer,
+              "ОТВЕТ DEEPSEEK:", deepseekAnswer,
+            ].join("\\n"), 500),
+            callDeepSeek([
+              { role: "system", content: "Ты проводишь один ограниченный раунд взаимной проверки AI UNION. Кратко и по существу проверь ответ Gemini: найди конкретные ошибки, слабые места, неподтверждённые утверждения и сильные стороны. Не переписывай весь ответ. До 350 слов. Если существенных ошибок нет — скажи прямо." },
+              { role: "user", content: "ИСХОДНАЯ ЗАДАЧА:\\n" + task + "\\n\\nОТВЕТ GEMINI:\\n" + geminiAnswer + "\\n\\nТВОЙ ПЕРВЫЙ ОТВЕТ:\\n" + deepseekAnswer },
+            ], 500),
+          );
+        }
+        const critiques = critiqueTasks.length ? await Promise.allSettled(critiqueTasks) : [];
+        const geminiCritique = critiques[0]?.status === "fulfilled" ? critiques[0].value : "Проверка Gemini не выполнена.";
+        const deepseekCritique = critiques[1]?.status === "fulfilled" ? critiques[1].value : "Проверка DeepSeek не выполнена.";
+
+        const coordinatorInput = [
+          "ИСХОДНАЯ ЗАДАЧА:",
+          task,
+          "",
+          "ПЕРВЫЙ ОТВЕТ GEMINI:",
+          geminiAnswer || "Не получен.",
+          "",
+          "ПЕРВЫЙ ОТВЕТ DEEPSEEK:",
+          deepseekAnswer || "Не получен.",
+          "",
+          "КРИТИКА GEMINI НА ОТВЕТ DEEPSEEK:",
+          geminiCritique,
+          "",
+          "КРИТИКА DEEPSEEK НА ОТВЕТ GEMINI:",
+          deepseekCritique,
+        ].join("\\n");
+        let coordinatorResponse;
+        try {
+          coordinatorResponse = await fetch("https://api.openai.com/v1/responses", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Authorization": `Bearer ${env.OPENAI_API_KEY}` },
+            body: JSON.stringify({
+              model: "gpt-6-luna",
+              instructions: "Ты — координатор AI UNION. На основе задачи, двух независимых ответов и их взаимной критики подготовь один качественный итог на русском языке. Сопоставь доказательства, исправь явные ошибки, не скрывай реальные разногласия. Не выдумывай факты и источники. Структура: Итог; Что подтверждено; Разногласия и неопределённость; Практические следующие шаги. Будь ясным и не многословным.",
+              input: coordinatorInput,
+              max_output_tokens: 1200,
+            }),
+          });
+        } catch {
+          return json({ ok: false, error: "Не удалось связаться с OpenAI coordinator." }, 502, headers);
+        }
+        const coordinatorData = await coordinatorResponse.json().catch(() => ({}));
+        if (!coordinatorResponse.ok) {
+          return json({
+            ok: false,
+            error: "OpenAI coordinator rejected the request.",
+            providerStatus: coordinatorResponse.status,
+            providerMessage: typeof coordinatorData?.error?.message === "string" ? coordinatorData.error.message.slice(0, 300) : "No provider details",
+          }, 502, headers);
+        }
+        const finalAnswer = coordinatorData?.output_text || coordinatorData?.output
+          ?.flatMap((item) => Array.isArray(item.content) ? item.content : [])
+          .filter((item) => item.type === "output_text" && typeof item.text === "string")
+          .map((item) => item.text)
+          .join("\\n")
+          .trim();
+        if (!finalAnswer) return json({ ok: false, error: "OpenAI coordinator returned an empty answer." }, 502, headers);
+
+        return json({
+          ok: true,
+          coordinator: "openai",
+          model: coordinatorData.model || "gpt-6-luna",
+          answer: finalAnswer,
+          rounds: 1,
+          agents: {
+            gemini: { answer: geminiAnswer, critique: geminiCritique, available: Boolean(geminiAnswer) },
+            deepseek: { answer: deepseekAnswer, critique: deepseekCritique, available: Boolean(deepseekAnswer) },
+          },
+        }, 200, headers);
       }
 
       if (url.pathname === "/api/agent/deepseek") {
