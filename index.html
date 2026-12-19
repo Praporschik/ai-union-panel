@@ -58,6 +58,7 @@ button:disabled{opacity:.55;cursor:wait}
     <textarea id="task" placeholder="Например: сравните варианты утепления одноэтажного дома в Красноярске..."></textarea>
     <button class="primary" onclick="makePrompts()">Подготовить задания для команды</button>
     <button id="runGeminiButton" class="primary" onclick="runGeminiTask()">Отправить задание Gemini</button>
+    <button id="runDeepSeekButton" class="primary" onclick="runDeepSeekTask()">Отправить задание DeepSeek</button>
     <div id="status" class="status" aria-live="polite"></div>
     <label class="fieldlabel" for="ganswer">Ответ Gemini</label>
     <textarea id="ganswer" placeholder="Здесь появится настоящий ответ Gemini из API" readonly></textarea>
@@ -87,7 +88,7 @@ button:disabled{opacity:.55;cursor:wait}
   <section class="card">
     <h2>3. Собери ответы команды</h2>
     <p class="note">Когда появятся ответы других участников, вставь их сюда и собери общий пакет для координатора.</p>
-    <label class="fieldlabel" for="danswer">Ответ DeepSeek</label><textarea id="danswer" placeholder="Вставь ответ DeepSeek"></textarea>
+    <label class="fieldlabel" for="danswer">Ответ DeepSeek</label><textarea id="danswer" placeholder="Здесь появится настоящий ответ DeepSeek из API"></textarea>
     <label class="fieldlabel" for="canswer">Ответ Claude</label><textarea id="canswer" placeholder="Вставь ответ Claude, если он участвует"></textarea>
     <button class="primary" onclick="makeSynthesis()">Собрать пакет для координатора</button>
     <label class="fieldlabel" for="synthesis">Готовый пакет</label><textarea id="synthesis" placeholder="Здесь появится общий пакет ответов"></textarea>
@@ -147,6 +148,30 @@ async function runGeminiTask(){
   status.textContent="Gemini ответил. Модель: "+(data.model||"Gemini")+". Ответ добавлен ниже.";
  }catch(error){status.textContent="Не удалось связаться с AI UNION API. Проверь интернет и попробуй ещё раз.";}
  finally{button.disabled=false;button.textContent="Отправить задание Gemini";}
+}
+
+async function runDeepSeekTask(){
+ const task=document.getElementById("task").value.trim();
+ const status=document.getElementById("status");
+ const button=document.getElementById("runDeepSeekButton");
+ if(!ownerAccessToken){status.textContent="Сначала подтверди доступ владельца в верхнем блоке.";return;}
+ if(!task){status.textContent="Сначала напиши задание для DeepSeek.";return;}
+ button.disabled=true;button.textContent="DeepSeek думает…";status.textContent="Отправляю задание через защищённый сервер…";
+ try{
+  const response=await fetch(AI_UNION_API+"/api/agent/deepseek",{
+   method:"POST",
+   headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken},
+   body:JSON.stringify({task})
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.ok!==true){
+   status.textContent=(data.error||"Не удалось получить ответ DeepSeek.")+(data.providerStatus?" (код провайдера "+data.providerStatus+")":"");
+   return;
+  }
+  document.getElementById("danswer").value=data.answer||"";
+  status.textContent="DeepSeek ответил. Модель: "+(data.model||"DeepSeek")+". Ответ добавлен ниже.";
+ }catch(error){status.textContent="Не удалось связаться с AI UNION API. Проверь интернет и попробуй ещё раз.";}
+ finally{button.disabled=false;button.textContent="Отправить задание DeepSeek";}
 }
 
 function makePrompts(){
