@@ -130,16 +130,33 @@ async function runTeamTask(){
  busy=true;const button=document.getElementById("sendButton");button.disabled=true;
  taskInput.value="";taskInput.style.height="42px";
  const message=addUserMessage(task);
- const pending=document.createElement("div");pending.className="teamlabel";pending.textContent="AI UNION · эксперты анализируют запрос…";message.appendChild(pending);
+ const pending=document.createElement("div");pending.className="teamlabel";pending.textContent="AI UNION · эксперты готовят ответы и проверяют друг друга…";message.appendChild(pending);
  const resultArea=document.createElement("div");resultArea.style.marginTop="5px";message.appendChild(resultArea);
- const headers={"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken};
- const callAgent=async(path)=>{const response=await fetch(AI_UNION_API+path,{method:"POST",headers,body:JSON.stringify({task})});const data=await response.json().catch(()=>({}));if(!response.ok||data.ok!==true)throw new Error((data.error||"Не удалось получить ответ")+(data.providerStatus?" (код "+data.providerStatus+")":""));return data;};
- const results=await Promise.allSettled([callAgent("/api/agent/gemini"),callAgent("/api/agent/deepseek")]);
- pending.textContent="AI UNION · результаты";
- results.forEach((result,index)=>{const name=index===0?"Gemini · исследователь":"DeepSeek · технический эксперт";if(result.status==="fulfilled")addAgentAnswer(resultArea,name,result.value.answer||"Пустой ответ");else addAgentAnswer(resultArea,name,result.reason.message,true);});
- document.getElementById("chat").scrollTop=document.getElementById("chat").scrollHeight;
- busy=false;button.disabled=false;
+ try{
+  const response=await fetch(AI_UNION_API+"/api/task",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken},body:JSON.stringify({task})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok||data.ok!==true)throw new Error((data.error||"Не удалось завершить обсуждение")+(data.providerStatus?" (код "+data.providerStatus+")":"")+(data.providerMessage?": "+data.providerMessage:""));
+  pending.textContent="AI UNION · итог координатора";
+  addAgentAnswer(resultArea,"ChatGPT · координатор",data.answer||"Координатор не вернул итог.");
+  const details=document.createElement("details");details.style.marginTop="14px";
+  const summary=document.createElement("summary");summary.textContent="Посмотреть работу экспертов";summary.style.cursor="pointer";summary.style.color="#666";summary.style.fontSize="14px";details.appendChild(summary);
+  const expertBox=document.createElement("div");expertBox.style.marginTop="12px";
+  const agents=data.agents||{};
+  [["Gemini · исследователь",agents.gemini],["DeepSeek · технический эксперт",agents.deepseek]].forEach(([name,agent])=>{
+    if(!agent)return;
+    addAgentAnswer(expertBox,name,agent.answer||"Ответ не получен.",!agent.available);
+    addAgentAnswer(expertBox,name+" · критика",agent.critique||"Критика не получена.");
+  });
+  details.appendChild(expertBox);resultArea.appendChild(details);
+ }catch(error){
+  pending.textContent="AI UNION · не удалось завершить обсуждение";
+  addAgentAnswer(resultArea,"Ошибка",error.message,true);
+ }finally{
+  document.getElementById("chat").scrollTop=document.getElementById("chat").scrollHeight;
+  busy=false;button.disabled=false;
+ }
 }
+
 function newChat(){if(busy)return;document.getElementById("chat").innerHTML='<div class="welcome" id="welcome"><div class="mark">U</div><h1>Чем займёмся?</h1><p>Один запрос — несколько ИИ-экспертов.</p><div class="suggestions"><button class="suggestion" onclick="useSuggestion(\'Помоги разобраться в сложной задаче\')">✦ Разобраться в задаче</button><button class="suggestion" onclick="useSuggestion(\'Сравни несколько вариантов и порекомендуй лучший\')">⇄ Сравнить варианты</button><button class="suggestion" onclick="useSuggestion(\'Проверь мою идею, найди слабые места и риски\')">⌕ Проверить идею</button></div></div>';taskInput.value="";taskInput.style.height="42px";document.getElementById("settingsPanel").classList.remove("open");}
 </script>
 </body>
