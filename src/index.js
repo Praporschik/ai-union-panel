@@ -120,7 +120,7 @@ export default {
               contents: [{ role: "user", parts: [{ text: prompt }] }],
               generationConfig: { temperature: 0.3, maxOutputTokens },
             }),
-            signal: AbortSignal.timeout(18000),
+            signal: AbortSignal.timeout(45000),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(`Gemini API error (${response.status}): ${data?.error?.message || "request rejected"}`);
@@ -139,7 +139,7 @@ export default {
               max_tokens: maxTokens,
               stream: false,
             }),
-            signal: AbortSignal.timeout(18000),
+            signal: AbortSignal.timeout(12000),
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok) throw new Error(`DeepSeek API error (${response.status}): ${data?.error?.message || "request rejected"}`);
