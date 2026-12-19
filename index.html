@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>AI UNION — командный центр</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1a2940;--line:#2a3a53;--text:#eef4ff;--muted:#9fb0c8;--accent:#77a9ff;--green:#62d6a5}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(180deg,#101b2d,#0b1220 48%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:760px;margin:auto;padding:22px 16px 48px}.top{display:flex;align-items:center;gap:12px;margin:6px 0 20px}.logo{width:48px;height:48px;border-radius:15px;background:linear-gradient(135deg,#477fe0,#7d5de4);display:grid;place-items:center;font-size:23px;font-weight:800}.sub{color:var(--muted);font-size:13px;margin-top:3px}.tag{margin-left:auto;border:1px solid #315b51;color:var(--green);border-radius:20px;padding:6px 10px;font-size:12px}
+h1{font-size:25px;margin:0}h2{font-size:17px;margin:0 0 12px}.card{background:rgba(19,30,48,.94);border:1px solid var(--line);border-radius:18px;padding:16px;margin:14px 0;box-shadow:0 10px 30px #0002}
+textarea,input{width:100%;border:1px solid var(--line);background:#0d1727;color:var(--text);border-radius:12px;padding:13px;font:inherit;outline:none}textarea{min-height:120px;resize:vertical}textarea:focus,input:focus{border-color:var(--accent)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.agents{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.agent{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:12px 8px;text-align:center}.agent b{display:block;font-size:14px}.agent small{display:block;color:var(--muted);font-size:11px;margin-top:5px}.dot{display:inline-block;width:7px;height:7px;background:var(--green);border-radius:50%;margin-right:5px}
+button,.linkbtn{border:0;border-radius:12px;padding:12px 14px;font-weight:650;font-size:14px;cursor:pointer;text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:7px}
+.primary{background:#77a9ff;color:#081426;width:100%;margin-top:10px}.secondary{background:#263a58;color:var(--text);flex:1}.outline{background:transparent;color:var(--accent);border:1px solid var(--line);flex:1}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.fieldlabel{display:block;font-size:13px;color:var(--muted);margin:12px 0 7px}.output{min-height:82px;margin-top:9px}.output textarea{min-height:90px}.actions{display:flex;gap:8px;margin-top:8px}.status{font-size:12px;color:var(--green);min-height:18px;margin-top:8px}
+footer{text-align:center;color:var(--muted);font-size:12px;margin:22px 0}
+@media(max-width:390px){.agents{grid-template-columns:1fr}.agent{text-align:left}.agent small{display:inline;margin-left:8px}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <div class="logo">U</div>
+    <div><h1>AI UNION</h1><div class="sub">Твой командный центр ИИ</div></div>
+    <div class="tag">● Ручной режим</div>
+  </header>
+
+  <section class="card">
+    <h2>Команда</h2>
+    <div class="agents">
+      <div class="agent"><b><span class="dot"></span>ChatGPT</b><small>Координатор</small></div>
+      <div class="agent"><b><span class="dot"></span>Gemini</b><small>Исследователь</small></div>
+      <div class="agent"><b><span class="dot"></span>DeepSeek</b><small>Технический эксперт</small></div>
+    </div>
+    <p class="note">Claude добавим после восстановления доступа. Сейчас панель помогает передавать задания и собирать ответы вручную; модели пока не соединены автоматически.</p>
+  </section>
+
+  <section class="card">
+    <h2>1. Новое задание</h2>
+    <label class="fieldlabel" for="task">Что должна решить команда?</label>
+    <textarea id="task" placeholder="Например: сравните варианты утепления одноэтажного дома в Красноярске..."></textarea>
+    <button class="primary" onclick="makePrompts()">Подготовить задания для команды</button>
+    <div id="status" class="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>2. Передай задание участникам</h2>
+    <p class="note">Нажми «Скопировать» у каждого участника, открой его чат и вставь текст.</p>
+    <div class="output">
+      <b>Gemini — исследователь</b>
+      <textarea id="gemini" placeholder="Здесь появится инструкция для Gemini"></textarea>
+      <div class="actions"><button class="secondary" onclick="copyField('gemini')">Скопировать</button><a class="linkbtn outline" href="https://gemini.google.com/" target="_blank" rel="noopener">Открыть Gemini ↗</a></div>
+    </div>
+    <div class="output">
+      <b>DeepSeek — технический эксперт</b>
+      <textarea id="deepseek" placeholder="Здесь появится инструкция для DeepSeek"></textarea>
+      <div class="actions"><button class="secondary" onclick="copyField('deepseek')">Скопировать</button><a class="linkbtn outline" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Открыть DeepSeek ↗</a></div>
+    </div>
+    <div class="output">
+      <b>ChatGPT — координатор</b>
+      <textarea id="chatgpt" placeholder="Здесь появится инструкция для ChatGPT"></textarea>
+      <div class="actions"><button class="secondary" onclick="copyField('chatgpt')">Скопировать</button><a class="linkbtn outline" href="https://chatgpt.com/" target="_blank" rel="noopener">Открыть ChatGPT ↗</a></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Собери ответы</h2>
+    <p class="note">Вставь сюда ответы участников. Затем скопируй общий пакет и отправь координатору в ChatGPT.</p>
+    <label class="fieldlabel" for="ganswer">Ответ Gemini</label><textarea id="ganswer" placeholder="Вставь ответ Gemini"></textarea>
+    <label class="fieldlabel" for="danswer">Ответ DeepSeek</label><textarea id="danswer" placeholder="Вставь ответ DeepSeek"></textarea>
+    <label class="fieldlabel" for="canswer">Ответ Claude (когда будет доступен)</label><textarea id="canswer" placeholder="Вставь ответ Claude, если он участвует"></textarea>
+    <button class="primary" onclick="makeSynthesis()">Собрать пакет для координатора</button>
+    <label class="fieldlabel" for="synthesis">Готовый пакет</label><textarea id="synthesis" placeholder="Здесь появится общий пакет ответов"></textarea>
+    <button class="secondary" style="width:100%;margin-top:8px" onclick="copyField('synthesis')">Скопировать пакет</button>
+  </section>
+
+  <footer>AI UNION · Первая версия · Данные остаются в этой странице и не отправляются на сервер.</footer>
+</main>
+<script>
+function makePrompts(){
+ const task=document.getElementById('task').value.trim();
+ if(!task){document.getElementById('status').textContent='Сначала напиши задание.';return;}
+ const common='Задача команды AI UNION:\\n'+task+'\\n\\nОтделяй факты от предположений. Укажи риски, ограничения и что нужно проверить. Не выдумывай источники.';
+ document.getElementById('gemini').value='Ты — главный исследователь AI UNION. Найди факты и надёжные источники, сравни альтернативы, обозначь неопределённости и слабые места.\\n\\n'+common+'\\n\\nВ конце дай краткий исследовательский отчёт.';
+ document.getElementById('deepseek').value='Ты — главный технический эксперт AI UNION. Проверь логику, расчёты и техническую реализуемость. Предложи проверяемое решение и укажи допущения.\\n\\n'+common+'\\n\\nВ конце дай технический отчёт.';
+ document.getElementById('chatgpt').value='Ты — главный координатор AI UNION. Проанализируй исходную задачу и ответы других участников, найди противоречия, оцени доказательства и подготовь итог с конкретными следующими шагами. Не принимай ответы на веру.\\n\\n'+common;
+ document.getElementById('status').textContent='Задания подготовлены. Скопируй их по очереди в чаты участников.';
+}
+function makeSynthesis(){
+ const task=document.getElementById('task').value.trim();
+ const g=document.getElementById('ganswer').value.trim(),d=document.getElementById('danswer').value.trim(),c=document.getElementById('canswer').value.trim();
+ document.getElementById('synthesis').value='Ты — главный координатор AI UNION. Сопоставь ответы, выяви разногласия, проверь логику и не скрывай неопределённость. Подготовь единый обоснованный вывод и список следующих действий.\\n\\nИСХОДНАЯ ЗАДАЧА:\\n'+task+'\\n\\nОТВЕТ GEMINI:\\n'+(g||'Не предоставлен')+'\\n\\nОТВЕТ DEEPSEEK:\\n'+(d||'Не предоставлен')+'\\n\\nОТВЕТ CLAUDE:\\n'+(c||'Не предоставлен');
+}
+async function copyField(id){
+ const el=document.getElementById(id);
+ try{await navigator.clipboard.writeText(el.value);document.getElementById('status').textContent='Скопировано. Теперь вставь текст в нужный чат.';}
+ catch(e){el.select();document.execCommand('copy');document.getElementById('status').textContent='Попробовал скопировать. Если не получилось, выдели текст и выбери «Копировать».';}
+}
+</script>
+</body>
+</html>
