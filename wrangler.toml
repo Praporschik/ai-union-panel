@@ -4,3 +4,11 @@ compatibility_date = "2026-12-19"
 
 [observability]
 enabled = true
+
+[[ratelimits]]
+name = "API_RATE_LIMITER"
+namespace_id = "19631219"
+
+[ratelimits.simple]
+limit = 20
+period = 60
