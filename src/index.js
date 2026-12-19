@@ -69,7 +69,7 @@ export default {
       return json({ ok: true, service: "AI UNION API", stage: "gemini-ready" }, 200, headers);
     }
 
-    const protectedPaths = ["/api/auth/check", "/api/task", "/api/agent/gemini", "/api/agent/deepseek"];
+    const protectedPaths = ["/api/auth/check", "/api/task", "/api/diagnostic/gemini", "/api/agent/gemini", "/api/agent/deepseek"];
     if (protectedPaths.includes(url.pathname) && request.method === "POST") {
       if (!env.AI_UNION_ACCESS_TOKEN || env.AI_UNION_ACCESS_TOKEN.length < 32) {
         return json({ ok: false, error: "API access token is not configured" }, 503, headers);
@@ -98,6 +98,35 @@ export default {
       }
       if (body.task.length > MAX_TASK_LENGTH) {
         return json({ ok: false, error: "Task is too long" }, 413, headers);
+      }
+
+      if (url.pathname === "/api/diagnostic/gemini") {
+        if (!env.GEMINI_API_KEY || env.GEMINI_API_KEY.length < 20) {
+          return json({ ok: false, error: "Gemini API key is missing from Production secrets." }, 503, headers);
+        }
+        const startedAt = Date.now();
+        try {
+          const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY },
+            body: JSON.stringify({
+              contents: [{ role: "user", parts: [{ text: "Ответь одним словом: OK." }] }],
+              generationConfig: { temperature: 0, maxOutputTokens: 8 },
+            }),
+            signal: AbortSignal.timeout(20000),
+          });
+          const data = await response.json().catch(() => ({}));
+          const answer = data?.candidates?.[0]?.content?.parts?.map((part) => typeof part.text === "string" ? part.text : "").join("").trim();
+          if (!response.ok) {
+            return json({ ok: false, provider: "Gemini", providerStatus: response.status, providerMessage: data?.error?.message || "Google API rejected the request", elapsedMs: Date.now() - startedAt }, 200, headers);
+          }
+          if (!answer) {
+            return json({ ok: false, provider: "Gemini", providerStatus: response.status, providerMessage: "Google returned no text. Finish reason: " + (data?.candidates?.[0]?.finishReason || "unknown"), elapsedMs: Date.now() - startedAt }, 200, headers);
+          }
+          return json({ ok: true, provider: "Gemini", model: data?.modelVersion || GEMINI_MODEL, answer, elapsedMs: Date.now() - startedAt }, 200, headers);
+        } catch (error) {
+          return json({ ok: false, provider: "Gemini", providerMessage: error?.name === "TimeoutError" ? "Gemini did not respond within 20 seconds." : (error?.message || "Network error"), elapsedMs: Date.now() - startedAt }, 200, headers);
+        }
       }
 
       if (url.pathname === "/api/task") {
