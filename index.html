@@ -29,8 +29,8 @@ button:disabled{opacity:.55;cursor:wait}
     <div class="tag">● Gemini подключается</div>
   </header>
 
-  <section class="card">
-    <h2>Доступ владельца</h2>
+  <details class="card">
+    <summary style="font-weight:700;cursor:pointer">Настройки доступа владельца</summary>
     <p class="note">Секретный ключ вводится только здесь, остаётся в памяти открытой страницы и не сохраняется. Не отправляй его в чат и никому не показывай.</p>
     <label class="fieldlabel" for="ownerTokenInput">Секретный ключ AI UNION</label>
     <input id="ownerTokenInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Вставь секретный ключ из Cloudflare">
@@ -40,62 +40,34 @@ button:disabled{opacity:.55;cursor:wait}
     </div>
     <div id="ownerAccessStatus" class="api-state" aria-live="polite">Доступ ещё не проверен.</div>
     <p class="note api-help">Ключ не записывается в GitHub, не сохраняется в браузере и очищается при перезагрузке страницы или закрытии вкладки.</p>
-  </section>
+  </details>
 
   <section class="card">
-    <h2>Команда</h2>
+    <h2>Команда AI UNION</h2>
     <div class="agents">
-      <div class="agent"><b><span class="dot"></span>ChatGPT</b><small>Координатор</small></div>
-      <div class="agent"><b><span class="dot"></span>Gemini</b><small>Исследователь · первый API</small></div>
-      <div class="agent"><b><span class="dot"></span>DeepSeek</b><small>Технический эксперт · скоро</small></div>
+      <div class="agent"><b><span class="dot"></span>Gemini</b><small>Исследователь</small></div>
+      <div class="agent"><span class="dot"></span><b>DeepSeek</b><small>Технический эксперт</small></div>
+      <div class="agent"><b>ChatGPT</b><small>Координатор · следующий этап</small></div>
     </div>
-    <p class="note">Сейчас подключаем Gemini напрямую через защищённый сервер. Ключ Google хранится только в Cloudflare Worker, а не в этой странице.</p>
+    <p class="note">Один запрос отправляется подключённым экспертам. Автоматический координатор и обсуждение — следующий этап.</p>
   </section>
 
   <section class="card">
-    <h2>1. Новое задание</h2>
-    <label class="fieldlabel" for="task">Что должна решить команда?</label>
-    <textarea id="task" placeholder="Например: сравните варианты утепления одноэтажного дома в Красноярске..."></textarea>
-    <button class="primary" onclick="makePrompts()">Подготовить задания для команды</button>
-    <button id="runGeminiButton" class="primary" onclick="runGeminiTask()">Отправить задание Gemini</button>
-    <button id="runDeepSeekButton" class="primary" onclick="runDeepSeekTask()">Отправить задание DeepSeek</button>
+    <h2>Что будем решать?</h2>
+    <label class="fieldlabel" for="task">Напиши вопрос или задачу</label>
+    <textarea id="task" style="min-height:150px" placeholder="Например: помоги выбрать оптимальное утепление дома для зимы в Красноярске…"></textarea>
+    <button id="runTeamButton" class="primary" onclick="runTeamTask()">↑ Отправить запрос команде</button>
     <div id="status" class="status" aria-live="polite"></div>
-    <label class="fieldlabel" for="ganswer">Ответ Gemini</label>
-    <textarea id="ganswer" placeholder="Здесь появится настоящий ответ Gemini из API" readonly></textarea>
-    <div class="actions"><button class="secondary" onclick="copyField('ganswer')">Скопировать ответ Gemini</button></div>
   </section>
 
   <section class="card">
-    <h2>2. Подготовить задания для остальных</h2>
-    <p class="note">Пока DeepSeek и Claude не подключены через API, для них можно подготовить текст и передать вручную.</p>
-    <div class="output">
-      <b>Gemini — исследовательский промпт</b>
-      <textarea id="gemini" placeholder="Здесь появится инструкция для Gemini"></textarea>
-      <div class="actions"><button class="secondary" onclick="copyField('gemini')">Скопировать</button><a class="linkbtn outline" href="https://gemini.google.com/" target="_blank" rel="noopener">Открыть Gemini ↗</a></div>
-    </div>
-    <div class="output">
-      <b>DeepSeek — технический эксперт</b>
-      <textarea id="deepseek" placeholder="Здесь появится инструкция для DeepSeek"></textarea>
-      <div class="actions"><button class="secondary" onclick="copyField('deepseek')">Скопировать</button><a class="linkbtn outline" href="https://chat.deepseek.com/" target="_blank" rel="noopener">Открыть DeepSeek ↗</a></div>
-    </div>
-    <div class="output">
-      <b>ChatGPT — координатор</b>
-      <textarea id="chatgpt" placeholder="Здесь появится инструкция для ChatGPT"></textarea>
-      <div class="actions"><button class="secondary" onclick="copyField('chatgpt')">Скопировать</button><a class="linkbtn outline" href="https://chatgpt.com/" target="_blank" rel="noopener">Открыть ChatGPT ↗</a></div>
-    </div>
+    <h2>Ответы команды</h2>
+    <div class="output"><b>Gemini · исследователь</b><textarea id="ganswer" placeholder="Ответ Gemini появится здесь…" readonly></textarea></div>
+    <div class="output"><b>DeepSeek · технический эксперт</b><textarea id="danswer" placeholder="Ответ DeepSeek появится здесь…" readonly></textarea></div>
+    <p class="note">Если один эксперт временно недоступен, ответ другого всё равно будет показан.</p>
   </section>
 
-  <section class="card">
-    <h2>3. Собери ответы команды</h2>
-    <p class="note">Когда появятся ответы других участников, вставь их сюда и собери общий пакет для координатора.</p>
-    <label class="fieldlabel" for="danswer">Ответ DeepSeek</label><textarea id="danswer" placeholder="Здесь появится настоящий ответ DeepSeek из API"></textarea>
-    <label class="fieldlabel" for="canswer">Ответ Claude</label><textarea id="canswer" placeholder="Вставь ответ Claude, если он участвует"></textarea>
-    <button class="primary" onclick="makeSynthesis()">Собрать пакет для координатора</button>
-    <label class="fieldlabel" for="synthesis">Готовый пакет</label><textarea id="synthesis" placeholder="Здесь появится общий пакет ответов"></textarea>
-    <button class="secondary" style="width:100%;margin-top:8px" onclick="copyField('synthesis')">Скопировать пакет</button>
-  </section>
-
-  <footer>AI UNION · Первый подключённый агент · Задания Gemini отправляются через защищённый Cloudflare Worker.</footer>
+<footer>AI UNION · Один запрос — команда экспертов · Защищённое соединение через Cloudflare.</footer>
 </main>
 <script>
 const AI_UNION_API = "https://ai-union-api.komilov1963rus.workers.dev";
@@ -126,68 +98,33 @@ function clearOwnerAccess(){
 }
 window.addEventListener("pagehide",()=>{ownerAccessToken="";document.getElementById("ownerTokenInput").value="";});
 
-async function runGeminiTask(){
+async function runTeamTask(){
  const task=document.getElementById("task").value.trim();
  const status=document.getElementById("status");
- const button=document.getElementById("runGeminiButton");
- if(!ownerAccessToken){status.textContent="Сначала подтверди доступ владельца в верхнем блоке.";return;}
- if(!task){status.textContent="Сначала напиши задание для Gemini.";return;}
- button.disabled=true;button.textContent="Gemini думает…";status.textContent="Отправляю задание через защищённый сервер…";
- try{
-  const response=await fetch(AI_UNION_API+"/api/agent/gemini",{
-   method:"POST",
-   headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken},
-   body:JSON.stringify({task})
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.ok!==true){
-   status.textContent=(data.error||"Не удалось получить ответ Gemini.")+(data.providerStatus?" (код провайдера "+data.providerStatus+")":"");
-   return;
-  }
-  document.getElementById("ganswer").value=data.answer||"";
-  status.textContent="Gemini ответил. Модель: "+(data.model||"Gemini")+". Ответ добавлен ниже.";
- }catch(error){status.textContent="Не удалось связаться с AI UNION API. Проверь интернет и попробуй ещё раз.";}
- finally{button.disabled=false;button.textContent="Отправить задание Gemini";}
+ const button=document.getElementById("runTeamButton");
+ if(!ownerAccessToken){status.textContent="Открой «Настройки доступа владельца» и подтверди доступ.";return;}
+ if(!task){status.textContent="Напиши вопрос или задачу.";return;}
+ button.disabled=true;button.textContent="Команда работает…";
+ status.textContent="Передаю один запрос подключённым экспертам…";
+ document.getElementById("ganswer").value="";
+ document.getElementById("danswer").value="";
+ const headers={"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken};
+ const callAgent=async(path)=>{
+   const response=await fetch(AI_UNION_API+path,{method:"POST",headers,body:JSON.stringify({task})});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||data.ok!==true) throw new Error((data.error||"Не удалось получить ответ")+(data.providerStatus?" (код "+data.providerStatus+")":""));
+   return data;
+ };
+ const results=await Promise.allSettled([callAgent("/api/agent/gemini"),callAgent("/api/agent/deepseek")]);
+ const labels=["Gemini","DeepSeek"], ids=["ganswer","danswer"], summary=[];
+ results.forEach((result,index)=>{
+   if(result.status==="fulfilled"){document.getElementById(ids[index]).value=result.value.answer||"";summary.push(labels[index]+": ответ получен");}
+   else{document.getElementById(ids[index]).value="Не удалось получить ответ: "+result.reason.message;summary.push(labels[index]+": "+result.reason.message);}
+ });
+ status.textContent=summary.join(" · ");
+ button.disabled=false;button.textContent="↑ Отправить запрос команде";
 }
 
-async function runDeepSeekTask(){
- const task=document.getElementById("task").value.trim();
- const status=document.getElementById("status");
- const button=document.getElementById("runDeepSeekButton");
- if(!ownerAccessToken){status.textContent="Сначала подтверди доступ владельца в верхнем блоке.";return;}
- if(!task){status.textContent="Сначала напиши задание для DeepSeek.";return;}
- button.disabled=true;button.textContent="DeepSeek думает…";status.textContent="Отправляю задание через защищённый сервер…";
- try{
-  const response=await fetch(AI_UNION_API+"/api/agent/deepseek",{
-   method:"POST",
-   headers:{"Content-Type":"application/json","Authorization":"Bearer "+ownerAccessToken},
-   body:JSON.stringify({task})
-  });
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok||data.ok!==true){
-   status.textContent=(data.error||"Не удалось получить ответ DeepSeek.")+(data.providerStatus?" (код провайдера "+data.providerStatus+")":"");
-   return;
-  }
-  document.getElementById("danswer").value=data.answer||"";
-  status.textContent="DeepSeek ответил. Модель: "+(data.model||"DeepSeek")+". Ответ добавлен ниже.";
- }catch(error){status.textContent="Не удалось связаться с AI UNION API. Проверь интернет и попробуй ещё раз.";}
- finally{button.disabled=false;button.textContent="Отправить задание DeepSeek";}
-}
-
-function makePrompts(){
- const task=document.getElementById('task').value.trim();
- if(!task){document.getElementById('status').textContent='Сначала напиши задание.';return;}
- const common='Задача команды AI UNION:\n'+task+'\n\nОтделяй факты от предположений. Укажи риски, ограничения и что нужно проверить. Не выдумывай источники.';
- document.getElementById('gemini').value='Ты — главный исследователь AI UNION. Найди факты и надёжные источники, сравни альтернативы, обозначь неопределённости и слабые места.\n\n'+common+'\n\nВ конце дай краткий исследовательский отчёт.';
- document.getElementById('deepseek').value='Ты — главный технический эксперт AI UNION. Проверь логику, расчёты и техническую реализуемость. Предложи проверяемое решение и укажи допущения.\n\n'+common+'\n\nВ конце дай технический отчёт.';
- document.getElementById('chatgpt').value='Ты — главный координатор AI UNION. Проанализируй исходную задачу и ответы других участников, найди противоречия, оцени доказательства и подготовь итог с конкретными следующими шагами. Не принимай ответы на веру.\n\n'+common;
- document.getElementById('status').textContent='Задания подготовлены. Теперь можно отправить исходную задачу Gemini напрямую кнопкой выше.';
-}
-function makeSynthesis(){
- const task=document.getElementById('task').value.trim();
- const g=document.getElementById('ganswer').value.trim(),d=document.getElementById('danswer').value.trim(),c=document.getElementById('canswer').value.trim();
- document.getElementById('synthesis').value='Ты — главный координатор AI UNION. Сопоставь ответы, выяви разногласия, проверь логику и не скрывай неопределённость. Подготовь единый обоснованный вывод и список следующих действий.\n\nИСХОДНАЯ ЗАДАЧА:\n'+task+'\n\nОТВЕТ GEMINI:\n'+(g||'Не предоставлен')+'\n\nОТВЕТ DEEPSEEK:\n'+(d||'Не предоставлен')+'\n\nОТВЕТ CLAUDE:\n'+(c||'Не предоставлен');
-}
 async function copyField(id){
  const el=document.getElementById(id);
  try{await navigator.clipboard.writeText(el.value);document.getElementById('status').textContent='Скопировано.';}
